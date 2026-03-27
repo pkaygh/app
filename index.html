@@ -1,0 +1,111 @@
+HTML
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Student Portal Pro</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <link rel="manifest" href="manifest.json">
+</head>
+
+<body>
+
+    <h2>Login</h2>
+
+    <input id="username" placeholder="Username"><br>
+    <input id="password" type="password" placeholder="Password"><br>
+    <button onclick="login()">Login</button>
+
+    <hr>
+
+    <div id="dashboard" style="display:none;">
+        <h2 id="name"></h2>
+
+        <h3>Results</h3>
+        <ul id="results"></ul>
+
+        <h3>GPA: <span id="gpa"></span></h3>
+
+        <h3>Notifications</h3>
+        <ul id="notifications"></ul>
+    </div>
+
+    <script>
+        const API = "https://script.google.com/macros/s/AKfycbzL03lwcT2PNDabIVXfIcYVr3ZWXtjBo9eLrAX4VIBq_tqFpHW5qbnXLSVZVCobQ2Y3/exec";
+        let studentId = null;
+
+        async function login() {
+            const res = await fetch(API, {
+                method: "POST",
+                body: JSON.stringify({
+                    action: "login",
+                    username: username.value,
+                    password: password.value
+                })
+            });
+
+            const data = await res.json();
+
+            if (data.status === "success") {
+                studentId = data.id;
+                name.innerText = data.name;
+                dashboard.style.display = "block";
+                loadData();
+            } else {
+                alert("Invalid login");
+            }
+        }
+
+        async function loadData() {
+            let res = await fetch(API, {
+                method: "POST",
+                body: JSON.stringify({
+                    action: "getResults",
+                    id: studentId
+                })
+            });
+
+            let results = await res.json();
+
+            let totalPoints = 0;
+            let totalCredits = 0;
+
+            results.forEach(r => {
+                let li = document.createElement("li");
+                li.innerText = `${r.course} - ${r.score}`;
+                resultsList.appendChild(li);
+
+                let grade =
+                    r.score >= 70 ? 4 :
+                        r.score >= 60 ? 3 :
+                            r.score >= 50 ? 2 : 0;
+
+                totalPoints += grade * r.credit;
+                totalCredits += r.credit;
+            });
+
+            gpa.innerText = (totalPoints / totalCredits).toFixed(2);
+
+            // notifications
+            res = await fetch(API, {
+                method: "POST",
+                body: JSON.stringify({
+                    action: "getNotifications",
+                    id: studentId
+                })
+            });
+
+            let notes = await res.json();
+
+            notes.forEach(n => {
+                let li = document.createElement("li");
+                li.innerText = n;
+                notifications.appendChild(li);
+            });
+        }
+    </script>
+
+</body>
+
+</html>
